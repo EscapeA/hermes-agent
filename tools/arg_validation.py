@@ -53,6 +53,12 @@ def _served_parameters(entry: ToolEntry, params: dict) -> Optional[dict]:
 
 def _missing_and_unknown(entry: ToolEntry, params: dict, args: dict) -> tuple[list[str], list[str]]:
     unknown = [key for key in args if key not in params["properties"] and key not in entry.compat_args]
+    # An empty call carries no shape: there is nothing for the handler to read, so it lands on
+    # no guided branch and comes back as one generic error it then retries. The exemptions below
+    # exist because a shape tells the handler what to ask for; "{}" has none to tell, so it is
+    # judged here instead of being spent as a turn.
+    if not args:
+        return [key for key in params.get("required") or () if key not in args], unknown
     # A compat argument marks a call shape the schema does not describe; the handler owns it.
     if any(key in entry.compat_args for key in args):
         return [], unknown
